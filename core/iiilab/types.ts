@@ -5,6 +5,8 @@ export interface GenericMediaInfo<T extends 'audio' | 'video'> {
 }
 
 export interface MediaFormat {
+  title: string;
+  original_url: string;
   audio_url?: string;
   video_url?: string;
   quality: number;

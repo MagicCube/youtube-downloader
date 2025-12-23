@@ -45,7 +45,7 @@ export async function waitForElement(selector: string) {
 }
 
 export default defineContentScript({
-  matches: ['*://*.youtube.com/*'],
+  matches: ['*://*.youtube.com/*', 'http://localhost:4000/*'],
 
   async main() {
     if (document.readyState === 'loading') {
@@ -53,7 +53,6 @@ export default defineContentScript({
     } else {
       setTimeout(mount, 1000);
     }
-
     document.addEventListener('yt-navigate-finish', () => {
       setTimeout(mount, 100);
     });

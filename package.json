@@ -15,9 +15,13 @@
     "postinstall": "wxt prepare"
   },
   "dependencies": {
+    "@ffmpeg/ffmpeg": "0.12.10",
+    "@ffmpeg/util": "0.12.1",
+    "classnames": "^2.5.1",
     "md5-hex": "^5.0.0",
     "react": "^19.2.3",
-    "react-dom": "^19.2.3"
+    "react-dom": "^19.2.3",
+    "react-use": "^17.6.0"
   },
   "devDependencies": {
     "@types/react": "^19.2.7",
