@@ -81,7 +81,11 @@ export class MediaDownloader {
   }
 
   private async getContentLength(url: string): Promise<number> {
-    const response = await fetch(url, { method: 'HEAD' });
+    const response = await fetch(url, {
+      method: 'HEAD',
+      credentials: 'include',
+      mode: 'cors',
+    });
     const length = response.headers.get('Content-Length');
     return length ? parseInt(length, 10) : 0;
   }
@@ -91,7 +95,10 @@ export class MediaDownloader {
     fileHandle: FileSystemFileHandle,
     onProgress: (loaded: number) => void
   ): Promise<{ size: number }> {
-    const response = await fetch(url);
+    const response = await fetch(url, {
+      credentials: 'include',
+      mode: 'cors',
+    });
 
     if (!response.ok) {
       throw new Error(`Failed to download: ${response.statusText}`);

@@ -1,24 +1,16 @@
-import {
-  extractStreamingData,
-  findBestQualityVideoFormat,
-  MediaFormat,
-} from '@/core/iiilab';
+import { findBestQualityVideoFormat, MediaFormat } from '@/core/iiilab';
 import { MediaDownloader } from '@/core/downloading';
 
 import { DownloadIcon } from './download-icon';
 import { useLocation } from 'react-use';
+import { getLegalFileName } from '@/core/utils/naming';
 
 export function Extension() {
   const [status, setStatus] = useState<
     'idle' | 'extracting' | 'downloading' | 'processing' | 'completed' | 'error'
   >('idle');
   const [visible, setVisible] = useState(false);
-  const [currentMediaFormat, setCurrentMediaFormat] =
-    useState<MediaFormat | null>(null);
-  const [downloadingProgress, setDownloadingProgress] = useState(0);
   const handleDownload = useCallback(async () => {
-    setCurrentMediaFormat(null);
-    setDownloadingProgress(0);
     let url = location.href!;
     if (url.startsWith('http://localhost')) {
       url = 'https://www.youtube.com/shorts/5-9kHIBAWWw';
@@ -29,20 +21,13 @@ export function Extension() {
     if (format) {
       format.title = text;
       format.original_url = url;
-      setCurrentMediaFormat(format);
-      const downloader = new MediaDownloader();
       try {
-        setStatus('downloading');
-        const result = await downloader.download(format, (progress) => {
-          setDownloadingProgress(progress.overall.percentage);
-        });
-        await downloadFiles(result);
+        downloadFiles(format);
         setStatus('completed');
       } catch (error) {
         console.error('Download failed:', error);
         setStatus('error');
       } finally {
-        setDownloadingProgress(0);
       }
     }
   }, []);
@@ -56,27 +41,10 @@ export function Extension() {
         return '已下载';
       case 'extracting':
         return '提取中...';
-      case 'downloading':
-        return (
-          <div style={{ whiteSpace: 'nowrap' }}>
-            <span>下载中</span>
-            <span
-              style={{
-                display: 'inline-block',
-                width: '3.5em',
-                fontFamily: 'Monaco',
-                textAlign: 'right',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {downloadingProgress.toFixed(1) + '%'}
-            </span>
-          </div>
-        );
       case 'processing':
         return '处理中';
     }
-  }, [status, downloadingProgress]);
+  }, [status]);
 
   const location = useLocation();
   useEffect(() => {
@@ -88,7 +56,6 @@ export function Extension() {
     } else {
       setVisible(false);
     }
-    setDownloadingProgress(0);
     setStatus('idle');
   }, [location]);
 
@@ -110,25 +77,28 @@ export function Extension() {
   );
 }
 
-async function downloadFiles({
-  audioFile,
-  videoFile,
-}: {
-  audioFile: FileSystemFileHandle;
-  videoFile: FileSystemFileHandle;
-}) {
-  await downloadFile(audioFile);
-  await downloadFile(videoFile);
+async function extractStreamingData(url: string, options?: RequestInit) {
+  const response = await browser.runtime.sendMessage({
+    type: 'FUNCTION_CALL: extractStreamingData',
+    url,
+  });
+
+  if (response.success) {
+    return response.data;
+  } else {
+    throw new Error(response.error);
+  }
 }
 
-async function downloadFile(fileHandle: FileSystemFileHandle) {
-  const file = await fileHandle.getFile();
-  const url = URL.createObjectURL(file);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = file.name;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+function downloadFiles({ title, audio_url, video_url }: MediaFormat) {
+  void downloadFile(audio_url!, getLegalFileName(title) + '.mp4');
+  void downloadFile(video_url!, getLegalFileName(title) + '-audio.mp4');
+}
+
+async function downloadFile(url: string, filename: string) {
+  await browser.runtime.sendMessage({
+    type: 'DOWNLOAD',
+    url,
+    filename,
+  });
 }
