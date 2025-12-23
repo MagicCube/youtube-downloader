@@ -91,8 +91,8 @@ async function extractStreamingData(url: string, options?: RequestInit) {
 }
 
 function downloadFiles({ title, audio_url, video_url }: MediaFormat) {
-  void downloadFile(audio_url!, getLegalFileName(title) + '.mp4');
-  void downloadFile(video_url!, getLegalFileName(title) + '-audio.mp4');
+  void downloadFile(audio_url!, getLegalFileName(title) + '-audio.mp4');
+  void downloadFile(video_url!, getLegalFileName(title) + '.mp4');
 }
 
 async function downloadFile(url: string, filename: string) {
